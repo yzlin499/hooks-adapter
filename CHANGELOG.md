@@ -4,7 +4,9 @@
 
 - fix: resolve tool-hook turn from `Session.snapshotEvents()` when the DSH 0.4
   Session has no live `events` array, so PreToolUse/PostToolUse runs are
-  recorded again as `hook/invoked` and `hook/result` session events.
+  recorded again as `hook/invoked` and `hook/result` session events. Cache that
+  turn per Session after one snapshot read and advance it from `turn/start`
+  events instead of copying the whole log on every tool hook.
 - fix: re-inject `SessionStart` context after a committed compaction. dsh
   compaction replaces the oldest surface span with one summary node, so the
   user message that `SessionStart` injected at the head of the history was

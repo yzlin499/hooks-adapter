@@ -170,17 +170,31 @@ export function apply(ctx, config = {}) {
 
   const blocks = (texts) => texts.map((text) => ({ type: 'text', text }))
 
+  /** Seeded once per Session; kept current from `turn/start` session events. */
+  const sessionTurns = new WeakMap()
+
   /** The last open turn number in the agent's log, or 0. */
   const lastTurn = (agent) => {
     const session = agent?.session
     if (!session) return 0
-    // DSH 0.4 removed the live events array from Session; the immutable snapshot
-    // still exposes the ordered log. Keep the legacy `events` fallback for older hosts.
-    const events = typeof session.snapshotEvents === 'function' ? session.snapshotEvents() : session.events
-    if (!events) return 0
-    let turn = 0
-    for (const event of events) {
-      if (event.type === 'turn/start') turn = event.data.turn
+    // DSH 0.4 removed the live events array from Session. Seed from the immutable
+    // snapshot once, then follow `turn/start` events instead of copying the whole
+    // log on every tool hook. Keep the legacy `events` read for older hosts.
+    if (typeof session.snapshotEvents !== 'function') {
+      if (!session.events) return 0
+      let legacyTurn = 0
+      for (const event of session.events) {
+        if (event.type === 'turn/start') legacyTurn = event.data.turn
+      }
+      return legacyTurn
+    }
+    let turn = sessionTurns.get(session)
+    if (turn === undefined) {
+      turn = 0
+      for (const event of session.snapshotEvents()) {
+        if (event.type === 'turn/start') turn = event.data.turn
+      }
+      sessionTurns.set(session, turn)
     }
     return turn
   }
@@ -380,6 +394,10 @@ export function apply(ctx, config = {}) {
   }
 
   ctx.on('session/event', (session, event) => {
+    if (event?.type === 'turn/start') {
+      sessionTurns.set(session, event.data?.turn ?? 0)
+      return
+    }
     if (event?.type === 'compaction/summary') {
       const sessionId = session?.header?.id ?? ''
       if (sessionId !== '' && shadowedOwnMessage(session, event.data?.shadowedSeqs)) {

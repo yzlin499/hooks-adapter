@@ -153,10 +153,14 @@ test('plugin: tool hooks resolve turn from Session snapshotEvents when events is
   const harness = makeHarness()
   apply(harness.ctx, { configPath: join(dir, '.claude', 'settings.json') })
   const appended = []
+  let snapshotCalls = 0
   const agent = {
     session: {
       header: { id: 's1', cwd: process.cwd() },
-      snapshotEvents: () => [{ type: 'turn/start', data: { turn: 3 } }],
+      snapshotEvents: () => {
+        snapshotCalls++
+        return [{ type: 'turn/start', data: { turn: 3 } }]
+      },
       append: (type, data) => appended.push({ type, data }),
     },
   }
@@ -171,6 +175,14 @@ test('plugin: tool hooks resolve turn from Session snapshotEvents when events is
   assert.equal(decision.kind, 'deny')
   assert.deepEqual(appended.map((e) => e.type), ['hook/invoked', 'hook/result'])
   assert.equal(appended[0].data.turn, 3)
+  // One seed read; later tool hooks reuse the cached turn.
+  await harness.handlers.get('tools/pre-execute')(exec, async () => ({ kind: 'pass' }))
+  assert.equal(snapshotCalls, 1)
+  // A live turn/start event advances the cache without another snapshot read.
+  harness.handlers.get('session/event')(agent.session, { type: 'turn/start', data: { turn: 4 } })
+  await harness.handlers.get('tools/pre-execute')(exec, async () => ({ kind: 'pass' }))
+  assert.equal(snapshotCalls, 1)
+  assert.equal(appended.filter((e) => e.type === 'hook/invoked').at(-1).data.turn, 4)
   rmSync(dir, { recursive: true, force: true })
 })
 
