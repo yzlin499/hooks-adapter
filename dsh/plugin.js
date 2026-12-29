@@ -172,9 +172,14 @@ export function apply(ctx, config = {}) {
 
   /** The last open turn number in the agent's log, or 0. */
   const lastTurn = (agent) => {
-    if (!agent?.session?.events) return 0
+    const session = agent?.session
+    if (!session) return 0
+    // DSH 0.4 removed the live events array from Session; the immutable snapshot
+    // still exposes the ordered log. Keep the legacy `events` fallback for older hosts.
+    const events = typeof session.snapshotEvents === 'function' ? session.snapshotEvents() : session.events
+    if (!events) return 0
     let turn = 0
-    for (const event of agent.session.events) {
+    for (const event of events) {
       if (event.type === 'turn/start') turn = event.data.turn
     }
     return turn

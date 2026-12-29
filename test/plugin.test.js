@@ -148,6 +148,32 @@ test('plugin: PreToolUse denial maps to {kind:"deny"} and records the run', asyn
   rmSync(dir, { recursive: true, force: true })
 })
 
+test('plugin: tool hooks resolve turn from Session snapshotEvents when events is absent', async () => {
+  const dir = makeProject()
+  const harness = makeHarness()
+  apply(harness.ctx, { configPath: join(dir, '.claude', 'settings.json') })
+  const appended = []
+  const agent = {
+    session: {
+      header: { id: 's1', cwd: process.cwd() },
+      snapshotEvents: () => [{ type: 'turn/start', data: { turn: 3 } }],
+      append: (type, data) => appended.push({ type, data }),
+    },
+  }
+  const exec = {
+    name: 'Bash',
+    arguments: { command: 'rm -rf /' },
+    callId: 'call_1',
+    agent,
+    signal: new AbortController().signal,
+  }
+  const decision = await harness.handlers.get('tools/pre-execute')(exec, async () => ({ kind: 'pass' }))
+  assert.equal(decision.kind, 'deny')
+  assert.deepEqual(appended.map((e) => e.type), ['hook/invoked', 'hook/result'])
+  assert.equal(appended[0].data.turn, 3)
+  rmSync(dir, { recursive: true, force: true })
+})
+
 test('plugin: a non-matching PreToolUse delegates to next()', async () => {
   const dir = makeProject()
   const harness = makeHarness()
