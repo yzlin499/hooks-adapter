@@ -150,7 +150,7 @@ Every harness's event names map to a set of **canonical events** (`session:start
 
 | Canonical event | claude dialect | codex dialect | opencode dialect | dsh extension point |
 | --- | --- | --- | --- | --- |
-| `session:start` | `SessionStart` | `SessionStart` | `session.created` | `agent/session-start` |
+| `session:start` | `SessionStart` | `SessionStart` | `session.created` | `agent/created` (older hosts: `agent/session-start`); re-runs with `source: "compact"` after a committed compaction (`session/event` → `compaction/summary` + `compaction/end`) |
 | `session:end` | `SessionEnd` | `SessionEnd` | `session.deleted` | `session/disposed` |
 | `prompt:submit` | `UserPromptSubmit` | `UserPromptSubmit` | `chat.message` | `agent/pre-step` |
 | `tool:before` | `PreToolUse` | `PreToolUse` | `tool.execute.before` | `tools/pre-execute` |

@@ -107,6 +107,23 @@ test('native dialect: legacy type names are accepted as aliases', () => {
   assert.deepEqual(groups.flatMap((g) => g.hooks.map((h) => h.kind)), ['shell', 'webhook', 'oracle', 'proxy'])
 })
 
+test('shell commands prefer commandWindows on Windows', () => {
+  const { groups, diagnostics } = parseRaw(
+    {
+      hooks: {
+        SessionStart: [
+          {
+            hooks: [{ type: 'command', command: 'portable-command', commandWindows: 'windows-command' }],
+          },
+        ],
+      },
+    },
+    'codex',
+  )
+  assert.deepEqual(diagnostics.filter((d) => d.severity === 'error'), [])
+  assert.equal(groups[0].hooks[0].spec.command, process.platform === 'win32' ? 'windows-command' : 'portable-command')
+})
+
 test('substitution: project dir and plugin root tokens in commands', () => {
   const { groups } = parseRaw(
     {

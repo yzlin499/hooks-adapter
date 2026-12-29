@@ -51,6 +51,7 @@ dsh --profile demo
 | 键 | 默认 | 含义 |
 | --- | --- | --- |
 | `discover` | `true` | 自动发现标准位置的 hooks 配置 |
+| `dialects` | 自动单选 | 可选宿主级白名单；省略时按 `codex > claude > opencode > native` 为每个项目自动选择一个方言 |
 | `configPath` | — | 固定使用单个文件（跳过发现） |
 | `cwd` | 进程 cwd | 发现用的工作目录 |
 | `homeDir` | 用户主目录 | 发现用的 home |
@@ -62,7 +63,15 @@ dsh --profile demo
 | `onError` | `warn` | 全局失败降级策略 |
 | `stderrCap` | `500` | `hook/result` 记录中 stderr 摘要的字符上限 |
 
-配置行可被上层 `cordis.patch.yml` 按行 id 整体替换（dsh 的 patch 语义是整行替换 config，不深度合并）。
+配置行可被上层 `cordis.patch.yml` 按行 id 整体替换（dsh 的 patch 语义是整行替换 config，不深度合并）。通常无需配置 `dialects`；需要由宿主管理员强制限制时可覆盖自动选择：
+
+```yaml
+- id: hooks-adapter
+  config:
+    discover: true
+    dialects:
+      - codex
+```
 
 ## 事件订阅与决策映射
 
@@ -70,7 +79,7 @@ dsh --profile demo
 
 | dsh 事件 | 模式 | 映射 | 决策返回 |
 | --- | --- | --- | --- |
-| `agent/session-start` | emit | `SessionStart` | 上下文 → `agent.inject(userMessage)` |
+| `agent/created`（旧宿主为 `agent/session-start`） | serial | `SessionStart` | 上下文 → `agent.inject(userMessage)`；每会话只注入一次 |
 | `session/disposed` | emit | `SessionEnd` | 仅观察 |
 | `agent/pre-step` | waterfall | `UserPromptSubmit` | deny → `{kind:'reject'}`；上下文追加进 enter 的 messages |
 | `tools/pre-execute` | waterfall | `PreToolUse` | deny → `{kind:'deny', reason}`；ask → `{kind:'ask', reason?}`；否则 `next()` |

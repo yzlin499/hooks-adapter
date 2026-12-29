@@ -134,6 +134,94 @@ test('loadRuntime: HOOKS_ADAPTER_CONFIG env acts as configPath', () => {
   rmSync(cwd, { recursive: true, force: true })
 })
 
+test('loadRuntime: automatic selection runs one project dialect with codex first', () => {
+  const home = makeHome()
+  const cwd = mkdtempSync(join(tmpdir(), 'hooks-adapter-cwd-'))
+  write(cwd, '.claude/settings.json', {
+    hooks: { Stop: [{ hooks: [{ type: 'command', command: 'claude-stop' }] }] },
+  })
+  write(cwd, '.codex/hooks.json', {
+    hooks: { Stop: [{ hooks: [{ type: 'command', command: 'codex-stop' }] }] },
+  })
+  write(cwd, 'opencode.json', {
+    hooks: { 'session.idle': [{ hooks: [{ type: 'command', command: 'opencode-stop' }] }] },
+  })
+  write(cwd, '.dsh-hooks.json', {
+    events: { 'turn:stop': [{ hooks: [{ type: 'shell', command: 'native-stop' }] }] },
+  })
+
+  const runtime = loadRuntime({ homeDir: home, cwd })
+
+  assert.equal(runtime.options.dialectSelection, 'automatic')
+  assert.equal(runtime.options.selectedDialect, 'codex')
+  assert.deepEqual(runtime.sources.map((source) => source.dialect), ['codex'])
+  assert.deepEqual(runtime.groups.get('turn:stop').map((group) => group.hooks[0].spec.command), ['codex-stop'])
+  rmSync(home, { recursive: true, force: true })
+  rmSync(cwd, { recursive: true, force: true })
+})
+
+test('loadRuntime: a project dialect wins before global fallback', () => {
+  const home = makeHome()
+  const cwd = mkdtempSync(join(tmpdir(), 'hooks-adapter-cwd-'))
+  write(home, '.codex/hooks.json', {
+    hooks: { Stop: [{ hooks: [{ type: 'command', command: 'global-codex' }] }] },
+  })
+  write(cwd, '.claude/settings.json', {
+    hooks: { Stop: [{ hooks: [{ type: 'command', command: 'project-claude' }] }] },
+  })
+
+  const runtime = loadRuntime({ homeDir: home, cwd })
+
+  assert.equal(runtime.options.selectedDialect, 'claude')
+  assert.deepEqual(runtime.sources.map((source) => source.dialect), ['claude'])
+  assert.deepEqual(runtime.groups.get('turn:stop').map((group) => group.hooks[0].spec.command), ['project-claude'])
+  rmSync(home, { recursive: true, force: true })
+  rmSync(cwd, { recursive: true, force: true })
+})
+
+test('loadRuntime: dialect allowlist loads only selected hook formats', () => {
+  const home = makeHome()
+  const cwd = mkdtempSync(join(tmpdir(), 'hooks-adapter-cwd-'))
+  write(home, '.claude/settings.json', {
+    disableAllHooks: true,
+    hooks: { Stop: [{ hooks: [{ type: 'command', command: 'claude-stop' }] }] },
+  })
+  write(cwd, '.codex/hooks.json', {
+    hooks: { Stop: [{ hooks: [{ type: 'command', command: 'codex-stop' }] }] },
+  })
+  write(cwd, 'opencode.json', {
+    hooks: { 'session.idle': [{ hooks: [{ type: 'command', command: 'opencode-stop' }] }] },
+  })
+  write(cwd, '.dsh-hooks.json', {
+    events: { 'turn:stop': [{ hooks: [{ type: 'shell', command: 'native-stop' }] }] },
+  })
+
+  const runtime = loadRuntime({ homeDir: home, cwd, dialects: ['codex'] })
+
+  assert.equal(runtime.enabled, true)
+  assert.deepEqual(runtime.sources.map((source) => source.dialect), ['codex'])
+  assert.deepEqual(runtime.groups.get('turn:stop').map((group) => group.hooks[0].spec.command), ['codex-stop'])
+  rmSync(home, { recursive: true, force: true })
+  rmSync(cwd, { recursive: true, force: true })
+})
+
+test('loadRuntime: empty or invalid dialect allowlists fail closed', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'hooks-adapter-cwd-'))
+  write(cwd, '.codex/hooks.json', {
+    hooks: { Stop: [{ hooks: [{ type: 'command', command: 'codex-stop' }] }] },
+  })
+
+  const empty = loadRuntime({ cwd, homeDir: cwd, dialects: [] })
+  assert.equal(empty.sources.length, 0)
+  assert.equal(empty.groups.size, 0)
+
+  const invalid = loadRuntime({ cwd, homeDir: cwd, dialects: ['codex', 'unknown'] })
+  assert.equal(invalid.sources.length, 0)
+  assert.equal(invalid.groups.size, 0)
+  assert.ok(invalid.diagnostics.some((d) => d.severity === 'error' && d.message.includes('dialects')))
+  rmSync(cwd, { recursive: true, force: true })
+})
+
 test('loadRuntime: per-event groups are flattened with dialect tags', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'hooks-adapter-cwd-'))
   write(cwd, 'opencode.json', {

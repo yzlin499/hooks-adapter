@@ -150,7 +150,7 @@ node lib/index.js list                # 列出发现到的配置文件
 
 | 规范事件 | claude 方言 | codex 方言 | opencode 方言 | dsh 扩展点 |
 | --- | --- | --- | --- | --- |
-| `session:start` | `SessionStart` | `SessionStart` | `session.created` | `agent/session-start` |
+| `session:start` | `SessionStart` | `SessionStart` | `session.created` | `agent/created`（旧宿主：`agent/session-start`）；压缩提交后以 `source: "compact"` 重跑（`session/event` 的 `compaction/summary` + `compaction/end`） |
 | `session:end` | `SessionEnd` | `SessionEnd` | `session.deleted` | `session/disposed` |
 | `prompt:submit` | `UserPromptSubmit` | `UserPromptSubmit` | `chat.message` | `agent/pre-step` |
 | `tool:before` | `PreToolUse` | `PreToolUse` | `tool.execute.before` | `tools/pre-execute` |

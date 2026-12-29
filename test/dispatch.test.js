@@ -181,7 +181,7 @@ test('dispatch: canonical event names work against native configs', async () => 
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('dispatch: a canonical name runs every dialect group for that event', async () => {
+test('dispatch: an explicit multi-dialect runtime runs every group for a canonical event', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hooks-adapter-canonical-'))
   mkdirSync(join(dir, '.claude'), { recursive: true })
   writeFileSync(
@@ -200,8 +200,7 @@ test('dispatch: a canonical name runs every dialect group for that event', async
       },
     }),
   )
-  const runtime = loadRuntime({ cwd: dir, homeDir: dir })
-  // claude spelling
+  const runtime = loadRuntime({ cwd: dir, homeDir: dir, dialects: ['claude', 'native'] })
   const claude = await dispatchEvent(runtime, 'PreToolUse', {
     session_id: 's1',
     cwd: dir,

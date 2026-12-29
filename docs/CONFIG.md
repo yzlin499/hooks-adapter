@@ -116,6 +116,28 @@
 
 未提供的令牌保持字面原样，不报错。
 
+## 方言自动选择
+
+默认发现模式下，每个项目只启用一个 Hook 方言，不需要额外选择文件。适配器先检查项目级配置，按以下优先级选择首个存在的方言：
+
+```text
+codex > claude > opencode > native
+```
+
+例如项目同时存在 `.codex/hooks.json`、`.claude/settings.json` 和 `opencode.json` 时，只加载 Codex；其他方言文件不会解析，其中的事件、`disableAllHooks` 和命令都不会生效。
+
+如果项目没有任何 Hook 配置，才会按相同优先级从用户级配置中选择一个方言。插件行仍可通过 `dialects` 显式覆盖自动选择，主要用于宿主管理员强制允许一个或多个方言：
+
+```yaml
+- id: hooks-adapter
+  config:
+    discover: true
+    dialects:
+      - codex
+```
+
+显式 `dialects: []` 会关闭全部 Hook；非法名称会产生错误诊断并按全部关闭处理。
+
 ## 发现顺序与合并
 
 见 README 的「配置从哪里来」。合并规则：

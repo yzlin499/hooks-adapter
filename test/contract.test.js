@@ -151,6 +151,13 @@ test('fold: plain stdout becomes context when the event wants it', () => {
   assert.deepEqual(notWanted.contexts, [])
 })
 
+test('fold: failed hook stdout is never injected as context', () => {
+  const folded = foldOutcomes([decodeOutcome(1, 'shell banner or error text', 'failed', 'SessionStart')], {
+    contextFromStdout: true,
+  })
+  assert.deepEqual(folded.contexts, [])
+})
+
 test('buildPayload: claude dialect tool payload matches the reference field names', () => {
   const payload = buildPayload('claude', 'tool:before', {
     sessionId: 's1',

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- fix: re-inject `SessionStart` context after a committed compaction. dsh
+  compaction replaces the oldest surface span with one summary node, so the
+  user message that `SessionStart` injected at the head of the history was
+  shadowed and the configured context silently left the model's view. The
+  plugin now watches `session/event` (`compaction/summary` → `shadowedSeqs`,
+  then `compaction/end` without `error`) and re-runs `SessionStart` with
+  `source: "compact"`, matching Claude Code. Hook matchers that exclude the
+  `compact` source fall back to the context captured at session start, and a
+  failed compaction re-injects nothing.
+
 ## 0.1.0 — 2026-08-17
 
 Initial release: a universal hooks compatibility layer for DeepSeek Harness (dsh).

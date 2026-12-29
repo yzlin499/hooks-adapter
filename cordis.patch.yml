@@ -8,4 +8,9 @@
         # Discover the standard hook config locations in the working
         # directory and the user home (see docs/CONFIG.md). Set to false
         # and use configPath to pin a single file instead.
+        # Optional host allowlist: [claude, codex, opencode, native]. Omit it
+        # to auto-select one project dialect in codex > claude > opencode >
+        # native order; use [] to disable all hook configs.
+        # dialects:
+        #   - codex
         discover: true

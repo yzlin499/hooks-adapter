@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 *.tgz
 npm-debug.log*
+hooks-adapter-debug.log
+session/
